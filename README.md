@@ -192,29 +192,7 @@ Performs sliding window analysis.
 
 ## Examples
 
-### Example 1: Basic Analysis
-
-```python
-import pandas as pd
-from risk_analyzer import RiskAnalyzer
-from risk_analyzer.heuristics import ThermalAnomaly
-
-# Create sample data
-data = pd.DataFrame({
-    'pack1_cell1_temp': [25, 26, 27, 28, 29],
-    'pack1_cell2_temp': [24, 25, 26, 27, 28],
-    'pack1_cell3_temp': [25, 26, 27, 28, 29]
-}, index=pd.date_range('2023-01-01', periods=5, freq='5T'))
-
-# Run analysis
-analyzer = RiskAnalyzer()
-analyzer.add_heuristic(ThermalAnomaly())
-results = analyzer.analyze(data)
-
-print(f"Thermal anomaly score: {results['thermal_anomaly']['score']}")
-```
-
-### Example 2: Sliding Window Analysis
+### Sliding Window Analysis
 
 ```python
 from risk_analyzer.core.sliding_window import SlidingWindowAnalyzer
@@ -234,62 +212,7 @@ summary_df = sliding_analyzer.get_summary_dataframe(results_df)
 print(summary_df)
 ```
 
-### Example 3: Custom Risk Function
-
-```python
-class TemperatureTrend(RiskFunction):
-    def __init__(self, trend_threshold=2.0):
-        super().__init__(
-            name="temperature_trend",
-            description="Detects unusual temperature trends"
-        )
-        self.trend_threshold = trend_threshold
-    
-    def get_required_columns(self):
-        return ['temperature']
-    
-    def analyze(self, data, **kwargs):
-        if 'temperature' not in data.columns:
-            return {"score": 0.0, "events": pd.DataFrame()}
-        
-        # Calculate temperature trend
-        temp = data['temperature'].astype(float)
-        trend = temp.diff().rolling(window=10).mean()
-        
-        # Detect significant trends
-        significant_trends = abs(trend) > self.trend_threshold
-        
-        events = []
-        for timestamp, value in data[significant_trends].iterrows():
-            event = RiskEvent(
-                timestamp=timestamp,
-                metric="temperature_trend",
-                value=float(trend.loc[timestamp]),
-                threshold=self.trend_threshold,
-                severity="medium",
-                note=f"Temperature trend {value:.2f}°C/min"
-            )
-            events.append(event)
-        
-        score = float(significant_trends.mean())
-        
-        return {
-            "score": score,
-            "events": self._events_to_dataframe(events),
-            "metadata": {"trend_threshold": self.trend_threshold}
-        }
-
-# Use custom function
-analyzer.add_heuristic(TemperatureTrend(trend_threshold=1.5))
-```
-
 ## Configuration
-
-### Environment Variables
-
-- `db_link`: PostgreSQL connection string
-- `main_table`: Name of the main data table
-- `risk_table`: Name of the risk events table
 
 ### Risk Function Parameters
 
